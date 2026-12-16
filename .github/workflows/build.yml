@@ -48,12 +48,27 @@ jobs:
         
     - name: Grant Executable
       run: chmod +x ./gradlew
+
+    - name: Generate Keystore
+      run: |
+        rm -f app/release-keystore.jks
+        keytool -genkeypair -v \
+          -keystore app/release-keystore.jks \
+          -alias "${{ env.KEY_ALIAS }}" \
+          -storepass "${{ env.STORE_PASSWORD }}" \
+          -keypass "${{ env.KEY_PASSWORD }}" \
+          -dname "CN=Android, OU=Android, O=Android, L=Mountain View, ST=California, C=US" \
+          -keyalg RSA -keysize 2048 -validity 10000
+      env:
+        KEY_ALIAS: ${{ secrets.KEYALIAS || 'androiddebugkey' }}
+        STORE_PASSWORD: ${{ secrets.STOREPASSWORD || 'android' }}
+        KEY_PASSWORD: ${{ secrets.KEYPASSWORD || 'android' }}
       
     - name: Build APK
       env:
-        keyAlias: ${{ secrets.KEYALIAS }}
-        keyPassword: ${{ secrets.KEYPASSWORD }}
-        storePassword: ${{ secrets.STOREPASSWORD }}
+        keyAlias: ${{ secrets.KEYALIAS || 'androiddebugkey' }}
+        keyPassword: ${{ secrets.KEYPASSWORD || 'android' }}
+        storePassword: ${{ secrets.STOREPASSWORD || 'android' }}
       run: ./gradlew assembleRelease
       
     - name: Upload artifact
@@ -61,3 +76,13 @@ jobs:
       with:
         name: app-release.apk
         path: app/build/outputs/apk/release/app-release.apk
+
+    - name: Create Release and Upload APK
+      uses: softprops/action-gh-release@v2
+      with:
+        files: app/build/outputs/apk/release/app-release.apk
+        tag_name: v2.3.1-${{ github.run_number }}
+        name: Release v2.3.1 (Run ${{ github.run_number }})
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

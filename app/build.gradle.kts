@@ -16,9 +16,12 @@ android {
     signingConfigs {
         create("release") {
             storeFile = File(projectDir, "release-keystore.jks")
-            storePassword = System.getenv("storePassword")
-            keyAlias = System.getenv("keyAlias")
-            keyPassword = System.getenv("keyPassword")
+            val sp = System.getenv("storePassword")
+            storePassword = if (sp.isNullOrEmpty()) "android" else sp
+            val ka = System.getenv("keyAlias")
+            keyAlias = if (ka.isNullOrEmpty()) "androiddebugkey" else ka
+            val kp = System.getenv("keyPassword")
+            keyPassword = if (kp.isNullOrEmpty()) "android" else kp
         }
     }
     buildTypes {
